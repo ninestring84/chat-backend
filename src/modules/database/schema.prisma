@@ -1,0 +1,529 @@
+// This is your Prisma schema file,
+// learn more about it in the docs: https://pris.ly/d/prisma-schema
+
+// Looking for ways to speed up your queries, or scale easily with your serverless or edge functions?
+// Try Prisma Accelerate: https://pris.ly/cli/accelerate-init
+
+generator client {
+  provider = "prisma-client-js"
+  output   = "../../../node_modules/.prisma/client"
+  previewFeatures = ["postgresqlExtensions", "relationJoins"]
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+  extensions = [postgis]
+}
+
+model ChatMessageP {
+  roomId              Int
+  sequence            Int
+  userId              Int
+  type                Int       @db.SmallInt @default(1)
+  content             String
+  createTime          DateTime  @default(now())
+  deleteTime          DateTime?
+
+  @@id([roomId, sequence])
+}
+
+model ChatRoom {
+  id                      Int       @id @default(autoincrement())
+  userId                  Int
+  partnerId               Int
+  createTime              DateTime  @default(now())
+  updateTime              DateTime  @default(now()) @updatedAt
+  userDeleteTime          DateTime?
+  partnerDeleteTime       DateTime?
+
+  user                    User      @relation(name: "ChatRoomUser", fields: [userId], references: [id])
+  partner                 User      @relation(name: "ChatRoomPartner", fields: [partnerId], references: [id])
+  chatUserActivities      ChatUserActivity[]
+  userReports             UserReport[]
+  userEvaluations         UserEvaluation[]
+  couple                  Couple?
+
+  @@index([userId], map: "chatRoom_userId_idx")
+  @@index([partnerId], map: "chatRoom_partnerId_idx")
+}
+
+model ChatUserActivity {
+  id                  Int       @id @default(autoincrement())
+  roomId              Int
+  userId              Int
+  lastChatMessageId   Int?
+  updateTime          DateTime  @default(now()) @updatedAt
+
+  user                User      @relation(fields: [userId], references: [id])
+  chatRoom            ChatRoom  @relation(fields: [roomId], references: [id])
+
+  @@index([userId], map: "chatUserActivity_userId_idx")
+  @@index([roomId], map: "chatUserActivity_roomId_idx")
+}
+
+model CocoaPoint {
+  id            Int       @id @default(autoincrement())
+  point         Int
+  userId        Int       @unique
+  createTime    DateTime  @default(now())
+  updateTime    DateTime  @default(now()) @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "cocoaPoint_userId_idx")
+}
+
+model CocoaPointHistory {
+  id            Int       @id @default(autoincrement())
+  userId        Int
+  changeType    Int       @db.SmallInt
+  amount        Int
+  createTime    DateTime  @default(now())
+
+  user          User      @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "cocoaPointHistory_userId_idx")
+}
+
+model ContactBlockList {
+  id             Int       @id @default(autoincrement())
+  userId         Int
+  contactId      String?
+  name           String
+  phoneNumber    String
+  blockUserId    Int?
+  createTime     DateTime  @default(now())
+
+  user           User      @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "contactBlockList_userId_idx")
+  @@index([phoneNumber], map: "contactBlockList_phoneNumber_idx")
+}
+
+model Couple {
+  id                  Int       @id @default(autoincrement())
+  status              Int       @db.SmallInt
+  chatRoomId          Int       @unique
+  userId              Int
+  partnerId           Int
+  createTime          DateTime  @default(now())
+  updateTime          DateTime  @default(now()) @updatedAt
+
+  user                User      @relation(name: "CoupleUser", fields: [userId], references: [id])
+  partner             User      @relation(name: "CouplePartner", fields: [partnerId], references: [id])
+  chatRoom            ChatRoom  @relation(fields: [chatRoomId], references: [id])
+
+  @@index([userId], map: "couple_userId_idx")
+  @@index([partnerId], map: "couple_partnerId_idx")
+  @@index([chatRoomId], map: "couple_chatRoomId_idx")
+}
+
+model ErrorLog {
+  id         BigInt   @id @default(autoincrement()) @db.BigInt
+  ip         String?
+  appVersion String?
+  status     Int      @db.SmallInt
+  method     String
+  controller String?
+  handler    String?
+  request    String?
+  reason     String?
+  userId     Int?
+  createTime DateTime @default(now())
+}
+
+model FailLog {
+  id         BigInt   @id @default(autoincrement()) @db.BigInt
+  ip         String?
+  appVersion String?
+  status     Int       @db.SmallInt
+  method     String
+  controller String?
+  handler    String?
+  message    String?
+  request    String
+  reason     String
+  userId     Int?
+  createTime DateTime? @default(now())
+}
+
+model FemaleUserSearching {
+  id                Int       @id
+  smoke             Boolean
+  religion          Int       @db.SmallInt
+  birthDate         DateTime  @db.Date
+  maritalStatus     Int       @db.SmallInt
+  matchingDistance  Int       @default(100000)
+  coordinate        Unsupported("geometry(Point, 4326)")
+  updateTime        DateTime  @default(now()) @updatedAt
+
+  @@index([coordinate], name: "femaleUserSearching_coordinate_idx", type: Gist)
+}
+
+model Log {
+  id        Int      @default(autoincrement())
+  tags      String[]
+  message   Json?
+  createdAt DateTime @default(now())
+
+  @@id([id, createdAt])
+}
+
+model MaleUserSearching {
+  id                Int       @id
+  smoke             Boolean
+  religion          Int       @db.SmallInt
+  birthDate         DateTime  @db.Date
+  maritalStatus     Int       @db.SmallInt
+  matchingDistance  Int       @default(100000)
+  coordinate        Unsupported("geometry(Point, 4326)")
+  updateTime        DateTime  @default(now()) @updatedAt
+
+  @@index([coordinate], name: "maleUserSearching_coordinate_idx", type: Gist)
+}
+
+model Matching {
+  id                  Int       @id @default(autoincrement())
+  status              Int       @db.SmallInt
+  userId              Int
+  partnerId           Int
+  createTime          DateTime  @default(now())
+  updateTime          DateTime  @default(now()) @updatedAt
+
+  user                User      @relation(name: "MatchingUser", fields: [userId], references: [id])
+  partner             User      @relation(name: "MatchingPartner", fields: [partnerId], references: [id])
+
+  @@index([userId], map: "matching_userId_idx")
+  @@index([partnerId], map: "matching_partnerId_idx")
+}
+
+model MatchingCriteria {
+  id                  Int       @id @default(autoincrement())
+  minAge              Int       @db.SmallInt
+  maxAge              Int       @db.SmallInt
+  smoke               Int?      @db.SmallInt
+  religion            String?
+  maritalStatus       String?
+  matchingDistance    Int?
+  userId              Int       @unique
+  createTime          DateTime  @default(now())
+  updateTime          DateTime  @default(now()) @updatedAt
+
+  user                User      @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "matchingCriteria_userId_idx")
+}
+
+model MatchingHeart {
+  id                  Int       @id @default(autoincrement())
+  freeHeart           Int       @db.SmallInt
+  paidHeart           Int       @db.SmallInt
+  userId              Int       @unique
+  createTime          DateTime  @default(now())
+  updateTime          DateTime  @default(now()) @updatedAt
+
+  user                User      @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "matchingHeart_userId_idx")
+}
+
+model NotFoundErrorLog {
+  id         BigInt   @id @default(autoincrement()) @db.BigInt
+  ip         String?
+  appVersion String?
+  status     Int      @db.SmallInt
+  method     String
+  controller String?
+  handler    String?
+  request    String?
+  reason     String?
+  userId     Int? 
+  createTime DateTime @default(now())
+}
+
+model Questionnaire {
+  id                    Int       @id @default(autoincrement())
+  category              Int?      @db.SmallInt
+  required              Boolean   @default(false)
+  createTime            DateTime  @default(now())
+  deleteTime            DateTime?
+
+  options               QuestionnaireOption[]
+  content               QuestionnaireContent[]
+  userQuestionnaires    UserQuestionnaire[]
+}
+
+model QuestionnaireContent {
+  id                      Int       @id @default(autoincrement())
+  questionnaireId         Int
+  questionnaireOptionId   Int?
+  language                Int       @db.SmallInt
+  content                 String
+
+  questionnaire           Questionnaire           @relation(fields: [questionnaireId], references: [id])
+  questionnaireOption     QuestionnaireOption?    @relation(fields: [questionnaireOptionId], references: [id])
+
+  @@index([questionnaireId], map: "questionnaireContent_questionnaireId_idx")
+}
+
+model QuestionnaireOption {
+  id                    Int               @id @default(autoincrement())
+  questionnaireId       Int
+
+  questionnaire         Questionnaire     @relation(fields: [questionnaireId], references: [id])
+  userQuestionnaires    UserQuestionnaire[]
+  content               QuestionnaireContent[]
+
+  @@index([questionnaireId], map: "questionnaireOption_questionnaireId_idx")
+}
+
+model Searching {
+  id                    Int       @id @default(autoincrement())
+  status                Int       @db.SmallInt
+  profileCheckStatus    Int       @db.SmallInt
+  groupId               Int
+  partnerId             Int
+  createTime            DateTime  @default(now())
+  updateTime            DateTime  @default(now()) @updatedAt
+
+  partner               User            @relation(fields: [partnerId], references: [id])
+  group                 SearchingGroup  @relation(fields: [groupId], references: [id])
+
+  @@index([partnerId], map: "searching_partnerId_idx")
+  @@index([groupId], map: "searching_groupId_idx")
+}
+
+model SearchingGroup {
+  id                  Int       @id @default(autoincrement())
+  type                Int       @db.SmallInt
+  userId              Int
+  createTime          DateTime  @default(now())
+  deleteTime          DateTime?
+
+  user                User      @relation(fields: [userId], references: [id])
+  searchings          Searching[]
+
+  @@index([userId], map: "searchingGroup_userId_idx")
+  @@index([createTime(sort: Desc)], map: "searchingGroup_createTime_idx")
+}
+
+model SuccessLog {
+  id         BigInt   @id @default(autoincrement()) @db.BigInt
+  ip         String?
+  appVersion String?
+  method     String
+  controller String
+  handler    String
+  request    String?
+  reply      String?
+  elapsed    Int      @db.SmallInt
+  userId     Int?
+  createTime DateTime @default(now())
+
+  @@index([userId], map: "successLog_userId_idx")
+  @@index([createTime(sort: Desc)], map: "successLog_createTime_idx")
+}
+
+model User {
+  id                      Int       @id @default(autoincrement())
+  authProvider            Int       @db.SmallInt
+  authId                  String?
+  email                   String
+  phoneNumber             String?
+  idCard                  String?
+  name                    String?
+  gender                  Int?      @db.SmallInt
+  birthDate               DateTime? @db.Date
+  maritalStatus           Int?      @db.SmallInt
+  smoke                   Boolean?
+  religion                Int?      @db.SmallInt
+  height                  Float?    @db.Real
+  job                     Int?      @db.SmallInt
+  jobDuties               String?
+  profilePhoto            String?
+  country                 String?
+  areaLevel1              String?
+  locality                String?
+  nickname                String?
+  longitude               Float?    @db.DoublePrecision
+  latitude                Float?    @db.DoublePrecision
+  password                String?
+  signUpStage             Int       @db.SmallInt @default(1)
+  createTime              DateTime  @default(now())
+  updateTime              DateTime  @default(now()) @updatedAt
+  deleteTime              DateTime?
+
+  cocoaPoint              CocoaPoint?
+  userDevice              UserDevice?
+  userActivity            UserActivity?
+  matchingHeart           MatchingHeart?
+  matchingCriteria        MatchingCriteria?
+  userNotificationSetting UserNotificationSetting?
+  stories                 UserStory[]
+  searchingPartner        Searching[]
+  keywords                UserKeyword[]
+  searchingGroup          SearchingGroup[]
+  chatUserActivities      ChatUserActivity[]
+  contactBlockList        ContactBlockList[]
+  userQuestionnaires      UserQuestionnaire[]
+  cocoaPointHistory       CocoaPointHistory[]
+  photoAndDocuments       UserPhotoAndDocument[]
+  matchingUser            Matching[]          @relation("MatchingUser")
+  matchingPartner         Matching[]          @relation("MatchingPartner")
+  chatRoomUser            ChatRoom[]          @relation("ChatRoomUser")
+  chatRoomPartner         ChatRoom[]          @relation("ChatRoomPartner")
+  coupleUser              Couple[]            @relation("CoupleUser")
+  couplePartner           Couple[]            @relation("CouplePartner")
+  reporterReports         UserReport[]        @relation("Reporter")
+  reportedReports         UserReport[]        @relation("Reported")
+  evaluatorEvaluations    UserEvaluation[]    @relation("Evaluator")
+  evaluateeEvaluations    UserEvaluation[]    @relation("Evaluatee")
+
+  @@index([phoneNumber], map: "user_phoneNumber_idx")
+  @@index([email], map: "user_email_idx")
+}
+
+model UserActivity {
+  id              Int         @id @default(autoincrement())
+  isOnline        Boolean
+  userId          Int         @unique
+  updateTime      DateTime    @default(now()) @updatedAt
+
+  user            User        @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "userActivity_userId_idx")
+}
+
+model UserDevice {
+  id                  Int       @id @default(autoincrement())
+  deviceId            String
+  language            String
+  fcmToken            String?
+  platform            Int       @db.SmallInt
+  osVersion           String
+  appVersion          String
+  deviceModel         String
+  firstInstallTime    DateTime
+  installReferrer     String
+  carrier             String
+  timezone            String
+  userId              Int       @unique
+  createTime          DateTime  @default(now())
+  updateTime          DateTime  @default(now()) @updatedAt
+
+  user                User      @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "userDevice_userId_idx")
+}
+
+model UserEvaluation {
+  id                            Int       @id @default(autoincrement())
+  evaluatorId                   Int
+  evaluateeId                   Int
+  roomId                        Int
+  keywordId                     Int
+  label                         String
+  isPositive                    Boolean
+  createTime                    DateTime  @default(now())
+  deleteTime                    DateTime?
+
+  evaluator                     User      @relation(name: "Evaluator", fields: [evaluatorId], references: [id])
+  evaluatee                     User      @relation(name: "Evaluatee", fields: [evaluateeId], references: [id])
+  chatRoom                      ChatRoom  @relation(fields: [roomId], references: [id])
+
+  @@index([roomId], map: "userEvaluation_roomId_idx")
+  @@index([evaluatorId], map: "userEvaluation_evaluatorId_idx")
+  @@index([evaluateeId], map: "userEvaluation_evaluateeId_idx")
+}
+
+model UserKeyword {
+  id          Int       @id @default(autoincrement())
+  keyword     String
+  userId      Int
+  createTime  DateTime  @default(now())
+
+  user        User      @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "userKeyword_userId_idx")
+}
+
+model UserNotificationSetting {
+  id                   Int       @id @default(autoincrement())
+  userId               Int       @unique
+  chatMessage          Boolean   @default(true)
+  newChatRoom          Boolean   @default(true)
+  newLike              Boolean   @default(true)
+  partnerVerification  Boolean   @default(true)
+  referralReward       Boolean   @default(true)
+  createTime           DateTime  @default(now())
+  updateTime           DateTime  @default(now()) @updatedAt
+
+  user                 User      @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "userNotificationSetting_userId_idx")
+}
+
+model UserPhotoAndDocument {
+  id          Int       @id @default(autoincrement())
+  type        Int       @db.SmallInt
+  status      Int?      @db.SmallInt
+  url         String
+  userId      Int
+  createTime  DateTime  @default(now())
+  deleteTime  DateTime?
+
+  user        User      @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "userPhotoAndDocument_userId_idx")
+}
+
+model UserQuestionnaire {
+  id                Int       @id @default(autoincrement())
+  questionnaireId   Int
+  optionId          Int
+  userId            Int
+  isImportant       Boolean   @default(false)
+  createTime        DateTime  @default(now())
+  updateTime        DateTime  @default(now()) @updatedAt
+  deleteTime        DateTime?
+
+  questionnaire     Questionnaire           @relation(fields: [questionnaireId], references: [id])
+  option            QuestionnaireOption     @relation(fields: [optionId], references: [id])
+  user              User                    @relation(fields: [userId], references: [id])
+
+  @@index([questionnaireId], map: "userQuestionnaire_questionnaireId_idx")
+  @@index([optionId], map: "userQuestionnaire_optionId_idx")
+  @@index([userId], map: "userQuestionnaire_userId_idx")
+}
+
+model UserReport {
+  id                  Int       @id @default(autoincrement())
+  reporterId          Int
+  reportedId          Int
+  roomId              Int
+  reason              String
+  createTime          DateTime  @default(now())
+  deleteTime          DateTime?
+
+  reporter            User      @relation(name: "Reporter", fields: [reporterId], references: [id])
+  reported            User      @relation(name: "Reported", fields: [reportedId], references: [id])
+  chatRoom            ChatRoom  @relation(fields: [roomId], references: [id])
+
+  @@index([roomId], map: "userReport_roomId_idx")
+  @@index([reporterId], map: "userReport_reporterId_idx")
+  @@index([reportedId], map: "userReport_reportedId_idx")
+}
+
+model UserStory {
+  id            Int       @id @default(autoincrement())
+  type          Int       @db.SmallInt
+  content       String
+  userId        Int
+  createTime    DateTime  @default(now())
+  updateTime    DateTime  @default(now()) @updatedAt
+
+  user          User      @relation(fields: [userId], references: [id])
+
+  @@index([userId], map: "userStory_userId_idx")
+}

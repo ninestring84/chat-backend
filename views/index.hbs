@@ -1,0 +1,46 @@
+<html lang='en'>
+  <head>
+    <meta charset='UTF-8' />
+    <meta name='viewport' content='width=device-width, initial-scale=1.0' />
+    <title>Haru Pet</title>
+  </head>
+  <body>
+    <div
+      style='
+        box-sizing: border-box;
+        background-color: #ffffff;
+        height: 90vh;
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        align-items: center;
+        gap: 1.5rem;
+      '
+    >
+      <img
+        src='https://haru-image.s3.ap-northeast-1.amazonaws.com/haru.png'
+        alt='Haru Pet'
+        style='width: 220px'
+      />
+
+      <div
+        style='
+          max-width: 700px;
+          border-style: solid;
+          border-width: 1px;
+          border-color: #dfdfdf;
+          border-radius: 8px;
+          padding: 2rem;
+          display: flex;
+          flex-direction: column;
+          justify-content: center;
+          align-items: center;
+        '
+      >
+        <h2>{{title}}</h2>
+        <span>{{description1}}</span>
+        <span>{{description2}}</span>
+      </div>
+    </div>
+  </body>
+</html>
